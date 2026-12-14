@@ -1,0 +1,27 @@
+:root{--muted:#52665f;--line:#738c8440}
+:root[data-theme=dark]{--muted:#aac8be;--card:#202522;--line:#738c8440}
+body{font:15px/1.5 system-ui,sans-serif}
+main{padding:20px 16px 125px}
+.top{margin:0 0 20px}.logo{border-radius:0;background:transparent;color:var(--ink);padding:6px;width:49px;font:900 19px/.92 sans-serif;letter-spacing:-1px}
+h1{font-size:29px;margin:8px 0}h2{font-size:20px;letter-spacing:-.03em}p{margin:8px 0}
+button,select,input{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+button{font-weight:650}button.link{font-size:13px;border-radius:20px}
+.card,.item,.week{background:var(--card);border-color:var(--line);padding:16px}
+.item{font-size:15px;gap:15px}.item span{flex:1}.item small{margin-top:4px}
+small,em,.accent{color:var(--muted);opacity:1;letter-spacing:.01em}
+em{font-size:11px;font-style:normal;font-weight:650;text-transform:uppercase}
+.eyebrow{font-weight:700;letter-spacing:.1em;font-size:11px;margin-bottom:6px;color:var(--muted);text-transform:uppercase}
+.week b{color:var(--muted);padding:4px 0;border-radius:50%;background:var(--line);margin-top:5px}
+.score strong{letter-spacing:-.05em}.ring{min-width:84px}
+input:not([type=checkbox]),select{width:100%;margin:6px 0 12px}
+input[type=checkbox]{min-height:0;width:18px;height:18px;vertical-align:middle}
+.answers{margin:14px 0}.answers button{border-radius:12px}
+.numbers div{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}.numbers small{font-weight:400}
+nav{max-width:580px;left:50%;transform:translateX(-50%);box-shadow:0 8px 36px #0003}
+nav button.chosen{background:var(--line)!important;color:var(--muted)!important}
+nav b{line-height:1.1;font-size:22px;margin-bottom:3px}
+#status:not(:empty){z-index:3;bottom:96px}
+progress{height:9px;width:100%}.wide{width:100%;margin:8px 0}
+aside{background:#738c841c;border-left:3px solid var(--green);padding:10px;margin:12px 0}
+summary{padding:8px 0}.badge{display:inline-block;padding:4px 10px;border-radius:18px;background:var(--line);margin:4px}
+@media(prefers-reduced-motion:no-preference){.card{animation:appear .18s ease-out}@keyframes appear{from{opacity:.55;transform:translateY(4px)}}}

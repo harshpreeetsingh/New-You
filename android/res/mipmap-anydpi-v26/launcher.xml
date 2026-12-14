@@ -1,0 +1,12 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#80ABA7" android:endColor="#598B74"/>
+        </shape>
+    </background>
+    <foreground>
+        <inset android:inset="16%">
+            <bitmap android:src="@drawable/new_you" android:gravity="fill" android:filter="true"/>
+        </inset>
+    </foreground>
+</adaptive-icon>

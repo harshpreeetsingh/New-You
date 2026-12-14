@@ -2,6 +2,9 @@
 
 # NEW YOU
 
+[![Download latest APK](https://img.shields.io/badge/Download_Latest_APK-176B47?style=for-the-badge&logo=android&logoColor=white)](https://github.com/harshpreeetsingh/new-you/releases/latest/download/NEW-YOU.apk)
+<!-- Include NEW-YOU.apk in each new release to keep this button working. -->
+
 An Android habit journal with daily check-ins, replacement habits, progress charts and on-device coaching. Configure reminders and quiet hours, review setbacks and track the time you reclaim.
 
 ## Run locally

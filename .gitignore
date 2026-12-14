@@ -1,0 +1,13 @@
+build/
+work/
+.env*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.apk
+*.aab
+*.idsig
+google-services*.json
+local.properties
+.DS_Store

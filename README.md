@@ -7,6 +7,12 @@
 
 An Android habit journal with daily check-ins, replacement habits, progress charts and on-device coaching. Configure reminders and quiet hours, review setbacks and track the time you reclaim.
 
+![Example showing how to change a bedtime routine](.github/demo.svg)
+
+Try replacing bedtime scrolling with five pages of reading. Record what happened at your next check-in. After a few days, review the chart and adjust the target if five pages feels too ambitious.
+
+[Project banner](.github/banner.png) · [Portfolio](https://harshpreeetsingh.github.io/Fieldwork/portfolio.html)
+
 ## Run locally
 
 Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, Bash, zip and unzip. Set ANDROID_HOME to the SDK directory and put the JDK tools on PATH. Run these commands from the repository root.

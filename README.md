@@ -34,3 +34,7 @@ Manual uploads use a separate encryption passphrase. Keep it safe, as password r
 ## Release builds
 
 Set BUNDLE_CP to the bundletool standalone JAR and run bash android/build.sh release. Back up the generated signing material under build/signing privately before cleaning the build directory.
+
+## Community
+
+[Join the Discord](https://discord.gg/yzRuSd8bgT) for setup help, troubleshooting and ideas. Mention **New-You** in **#app-support**. Use GitHub Issues for reproducible bugs and report security concerns privately.

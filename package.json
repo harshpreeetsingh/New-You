@@ -1,0 +1,10 @@
+{
+  "name": "new-you",
+  "private": true,
+  "description": "Android habit journal with local check-ins, replacement actions, and optional encrypted backups.",
+  "scripts": {
+    "lint": "node scripts/lint.cjs",
+    "test": "node --test android/*.test.cjs",
+    "build": "bash android/build.sh debug"
+  }
+}

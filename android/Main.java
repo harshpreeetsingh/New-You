@@ -30,6 +30,8 @@ public class Main extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setSupportMultipleWindows(false);
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){return true;}

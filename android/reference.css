@@ -1,7 +1,7 @@
 :root[data-theme=dark]{--paper:#0b0c10;--card:#18191e;--ink:#e7e7e9;--line:#36373c;--muted:#aaa9ae}
 :root{--green:#ffa200;--sand:#e2ba67;--amber:#ffa200}
 body{font:14px/1.35 Roboto,Arial,sans-serif;letter-spacing:0}
-main{padding:15px 17px 112px;max-width:520px}
+main{padding:15px 17px 128px;max-width:520px}
 .top,.headrow,.stack,.night{display:flex;align-items:center;gap:10px}
 .top{position:relative;justify-content:center;min-height:40px;margin:0 0 18px}
 .brandTitle{text-align:center;font-size:17px;font-weight:700;line-height:1.32}
@@ -21,7 +21,7 @@ i{display:grid;place-items:center;width:36px;height:36px;flex:none;background:#8
 .poll p,.card p{color:var(--muted);font-size:13px;line-height:1.35;margin:13px 0 15px}
 .answers{margin:0;gap:10px}.answers button{font-size:14px;font-weight:700;min-height:51px;border:1px solid transparent;border-radius:12px}
 .answers button:first-child{border-color:#88898c}.answers .chosen{border-color:var(--amber)!important;background:#ffa2001a!important;color:var(--amber)!important}
-.night,.stack{font-size:15px;text-align:left;font-weight:650}.night small,.stack small{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.night .arrow{flex:none;color:var(--muted);align-self:start}
+.night,.stack{font-size:15px;text-align:left;font-weight:650}.night small,.stack small{margin-top:4px;font-size:13px}.night .arrow{flex:none;color:var(--muted);align-self:start}
 .stackTitle{margin:40px 0 10px;font-size:20px}.stack{padding:12px;gap:10px;margin-bottom:8px}.stack i{color:var(--muted);width:33px;height:33px}.stack em{font-size:9px;background:#88889022;padding:4px;border-radius:5px;color:var(--ink)}.stack em:first-letter{color:var(--sand)}
 .adjust summary{font-size:12px;color:var(--muted);font-weight:500}.sectionName{margin-top:32px;font-size:16px}
 nav{bottom:9px;left:50%;width:calc(100% - 34px);max-width:486px;padding:3px;gap:2px;border-radius:40px;background:linear-gradient(115deg,#55555b87,#313237a8 52%,#60606677);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);border:1px solid #ffffff31;box-shadow:inset 0 1px 2px #ffffff19,0 5px 20px #0004}
@@ -98,3 +98,5 @@ body[data-screen="Weekly review"] .week b{color:var(--amber)}
 body[data-screen=Settings] #prefs>p{padding:12px 0 6px}
 #prefs>small{display:block;margin:3px 0 9px}
 .cancel{color:var(--ink)} .docked:active{transform:translateX(-50%) scale(.98)}
+#status:empty{display:none}
+#status:not(:empty){position:sticky;top:8px;left:auto;bottom:auto;transform:none;display:block;margin:8px auto 0;z-index:9}

@@ -3,8 +3,8 @@
 const Insights = (() => {
   const DAY = 86400000;
   const milestones = [7, 14, 21, 30, 60, 90];
-  const levels = ['Beginner', 'Awakening', 'Building Discipline', 'Consistent',
-    'Resilient', 'Unstoppable', 'Mastering Yourself'];
+  const levels = ['Beginner', 'Starting', 'Building', 'Consistent',
+    'Steady', 'Established', 'Long-term'];
 
   // Keys are already local calendar dates. Treat them as ordinal days to avoid DST drift.
   const dateKey = n => new Date(n * DAY).toISOString().slice(0, 10);

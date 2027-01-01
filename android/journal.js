@@ -3,21 +3,56 @@ const {localDay,pastDays}=HabitModel;
 const key='new-you.journal.v1';
 const main=document.querySelector('main'),nav=document.querySelector('nav');
 const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const tabs=['Today','Progress','Habits','Analytics'];
 const levels=[7,14,21,30,60,90];
 const defaultPrefs={enabled:false,start:'22:00',end:'08:00',poll:'21:00',interval:60,tone:'gentle',category:'balanced',adaptive:true,memory:true,quiet:true};
+const TIME=/^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY=/^\d{4}-\d\d-\d\d$/;
+const HABIT_ID=/^[-a-zA-Z0-9_]+$/;
+const asObject=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
+function normalizeHabit(h){
+  const src=asObject(h);
+  if(!src||!HABIT_ID.test(src.id)||typeof src.name!=='string'||typeof src.action!=='string')return null;
+  const logs={},notes={};
+  for(const [d,v] of Object.entries(asObject(src.logs)||{}))if(DAY.test(d)&&(v==='win'||v==='setback'))logs[d]=v;
+  for(const [d,n] of Object.entries(asObject(src.notes)||{}))if(DAY.test(d)&&asObject(n))notes[d]=n;
+  return {id:src.id,name:src.name,action:src.action,kind:src.kind==='build'?'build':'break',
+    goal:typeof src.goal==='string'?src.goal:'',trigger:typeof src.trigger==='string'?src.trigger:'',
+    schedule:typeof src.schedule==='string'?src.schedule:'',logs,notes};
+}
+function normalizePrefs(raw){
+  const src=asObject(raw)||{},next={...defaultPrefs};
+  for(const k of ['enabled','adaptive','memory','quiet'])if(k in src)next[k]=!!src[k];
+  for(const k of ['start','end','poll'])if(TIME.test(src[k]))next[k]=src[k];
+  if([30,60,120,180].includes(Number(src.interval)))next.interval=Number(src.interval);
+  if(['direct','gentle','stoic'].includes(src.tone))next.tone=src.tone;
+  if(['balanced','positive'].includes(src.category))next.category=src.category;
+  return next;
+}
+function normalizeState(raw){
+  const src=asObject(raw);
+  if(!src||!Array.isArray(src.habits))return null;
+  const habits=[];
+  for(const h of src.habits){
+    const next=normalizeHabit(h);
+    if(!next)return null;
+    habits.push(next);
+  }
+  const history=Array.isArray(src.history)?src.history.filter(e=>asObject(e)&&typeof e.id==='string'):[];
+  const theme=['dark','light','auto'].includes(src.theme)?src.theme:'dark';
+  const active=typeof src.active==='string'&&habits.some(h=>h.id===src.active)?src.active:habits[0]?.id;
+  return {habits,history,theme,active,reminders:normalizePrefs(src.reminders)};
+}
 let state,blocked=false;
 try{
-  state=JSON.parse(localStorage.getItem(key)||'null')||{habits:[],theme:'dark'};
-  if(!Array.isArray(state.habits))throw Error();
+  const parsed=JSON.parse(localStorage.getItem(key)||'null');
+  state=parsed==null?normalizeState({habits:[],theme:'dark'}):normalizeState(parsed);
+  if(!state)throw Error();
 }catch{
   blocked=true;
-  state={habits:[],theme:'dark'};
+  state=normalizeState({habits:[],theme:'dark'});
 }
-state.reminders={...defaultPrefs,...state.reminders};
-state.history??=[];
-for(const h of state.habits){h.notes??={};h.kind??='break';h.logs??={};}
 const prefs=state.reminders;
 let draftKind='break';
 let page='Today',day=localDay(),range=7,scope='all',offset=0,editing=false,lastDay=day;
@@ -64,21 +99,25 @@ function log(h,d,value,notes){
 }
 window.refreshEvents=()=>{
   if(!window.Device||blocked)return;
-  const events=JSON.parse(Device.events());
+  let events;
+  try{events=JSON.parse(Device.events());}catch{return;}
+  if(!Array.isArray(events))return;
   const now=localDay();
   if(lastDay!==now){if(day===lastDay)day=now;lastDay=now;render();}
   if(!events.length)return;
+  if(!Array.isArray(state.history))state.history=[];
   for(const e of events){
+    if(!asObject(e)||typeof e.id!=='string')continue;
     if(state.history.some(entry=>entry.id===e.id))continue;
     const h=state.habits.find(x=>x.id===e.habit);
     if(!h)continue;
     state.history.push(e);
-    if(['win','setback'].includes(e.type)){
-      log(h,e.day,e.type,{...h.notes[e.day],time:e.time});
+    if(['win','setback'].includes(e.type)&&DAY.test(e.day)&&!h.logs[e.day]){
+      log(h,e.day,e.type,{...(h.notes[e.day]||{}),time:e.time});
       state.active=h.id;day=e.day;page='Today';
     }
   }
-  if(save())for(const e of events)Device.ack(e.id);
+  if(save())for(const e of events)if(e&&e.id)Device.ack(e.id);
   render();
 };
 function week(list){
@@ -97,8 +136,8 @@ function progress(){
   const base='<details><summary>'+esc(scope==='all'?'All habits':list[0]?.name)+'</summary>'+select('scope','View',[['all','All habits'],...state.habits.map(h=>[h.id,h.name])],scope)+input('date','Through',day,'date','max="'+localDay()+'" required')+'</details>';
   const counts=numbers([[r.wins,'Win days'],[r.setbacks,'Setback days'],[fmt(r.percent),'Win rate']]);
   if(page==='Progress')return progressCards(r,filters)+base+go('Weekly review');
-  return filters+card((range===30?'Monthly ':range===7?'Weekly ':'')+'Discipline &amp; Time Reclaimed',numbers([[(r.minutes/60).toFixed(1)+'h','Time Saved'],[fmt(r.percent),'Adherence']]))+
-    card('Weekly Adherence Consistency',bars(list))+'<h2>Replacement Habit Success</h2>'+
+  return filters+card((range===30?'Monthly ':range===7?'Weekly ':'')+'time reclaimed',numbers([[(r.minutes/60).toFixed(1)+'h','Time saved'],[fmt(r.percent),'Win rate']]))+
+    card('Weekly win rate',bars(list))+'<h2>Replacement habit success</h2>'+
     list.map(h=>{const a=report([h],day,range);return card(esc(h.name),`<small>${esc(h.goal||h.action)}</small><progress max="100" value="${a.percent||0}"></progress>${a.wins} wins · ${fmt(a.percent)}`);}).join('')+base+card('Patterns',counts+`<p>${esc(r.trigger)} · ${esc(r.hardest)} · ${esc(r.hardestTime)}</p>Most successful action · ${esc(r.best)}`)+
     card('Activity',numbers([[r.minutes,'Minutes'],[r.workouts,'Workouts'],[r.study,'Study sessions']]));
 }
@@ -124,20 +163,21 @@ function nightly(r){
   const advice=Coach.review(state.habits,w);
   if(page==='Weekly review'){
     const history=state.history.filter(e=>pastDays(day).slice(-7).includes(e.day));
-    return '<small>7-Day Executive Review</small><h1>Weekly Synthesis</h1>'+'<section class="card">'+week(state.habits)+w.wins+' of 7 winning days · '+w.setbacks+' setbacks · '+(7-w.total)+' unlogged</section>'+
-      card('High-Leverage Replacement Habits',`${[...new Set(state.habits.filter(h=>pastDays(day).slice(-7).some(d=>h.logs[d]==='win')).map(h=>h.action))].slice(0,4).map(a=>'<span class="pill">'+esc(a)+'</span>').join('')||'Log a win to see your actions.'}<small>${history.filter(e=>e.type==='sent').length} reminders sent · ${history.filter(e=>e.type==='opened').length} opened</small>`)+
-      card('Two Next-Week Directives',advice.map((s,i)=>'<aside>'+(i+1)+'. '+esc(s)+'</aside>').join(''))+btn('go:Today','Done','wide docked');
+    return '<h1>'+esc(dateLabel(day))+'</h1>'+'<section class="card">'+week(state.habits)+w.wins+' of 7 winning days · '+w.setbacks+' setbacks · '+(7-w.total)+' unlogged</section>'+
+      card('Replacement actions that worked',`${[...new Set(state.habits.filter(h=>pastDays(day).slice(-7).some(d=>h.logs[d]==='win')).map(h=>h.action))].slice(0,4).map(a=>'<span class="pill">'+esc(a)+'</span>').join('')||'Log a win to see your actions.'}<small>${history.filter(e=>e.type==='sent').length} reminders sent · ${history.filter(e=>e.type==='opened').length} opened</small>`)+
+      card('Next week',advice.map((s,i)=>'<aside>'+(i+1)+'. '+esc(s)+'</aside>').join(''))+btn('go:Today','Done','wide docked');
   }
-  return '<h1>'+(r.score??'—')+'/100</h1><small>Day '+r.dayNumber+' Consistency Score</small>'+card('Day 1 vs Today Comparison',numbers([[fmt(r.baseline),'Day 1'],[fmt(r.score),'Today']]))+card('Nightly AI Synthesis',
+  return '<h1>'+(r.score??'—')+'/100</h1><small>Day '+r.dayNumber+' consistency score</small>'+card('Day 1 vs today',numbers([[fmt(r.baseline),'Day 1'],[fmt(r.score),'Today']]))+card('Nightly summary',
     `<p>${HabitModel.recap(state.habits,day)}</p><p>${esc(Learning.summary(state.habits,day))}</p><small>On-device coaching</small><aside>${esc(Learning.observation(active(),day))}</aside>`)+
-    card('Discipline Streak',r.streak+' days<p>Check-in outcome · '+esc(active()?.logs[day]||'Pending')+'</p><small>Total XP · '+r.xp+'</small>')+'<h2>Protected Anchors Tonight</h2>'+stack(state.habits)+go('Progress')+go('Weekly review');
+    card('Current streak',r.streak+' days<p>Check-in · '+esc(active()?.logs[day]||'Pending')+'</p><small>Total XP · '+r.xp+'</small>')+'<h2>Habits tonight</h2>'+stack(state.habits)+go('Progress')+go('Weekly review');
 }
 function restoreJournal(original,raw){
   try{
     if(blocked||JSON.stringify(state)!==original)return false;
-    const next=JSON.parse(raw);
-    if(!Array.isArray(next.habits)||!Array.isArray(next.history)||!next.reminders||
-      next.habits.some(h=>!/^[-a-zA-Z0-9_]+$/.test(h.id)||typeof h.name!=='string'||typeof h.action!=='string'||!h.logs||!h.notes||Object.values(h.logs).some(v=>!['win','setback'].includes(v))))return false;
+    const parsed=JSON.parse(raw);
+    const next=normalizeState(parsed);
+    if(!next||!Array.isArray(parsed.history)||!asObject(parsed.reminders))return false;
+    if(parsed.habits.some(h=>!asObject(h)||!asObject(h.logs)||!asObject(h.notes)||Object.values(h.logs).some(v=>!['win','setback'].includes(v))))return false;
     next.reminders.enabled=false;
     localStorage.setItem(key,JSON.stringify(next));
     Device.plan('{"enabled":false}');
@@ -148,12 +188,12 @@ function settings(){
   return `<form id="prefs">${toggle('quiet','Quiet hours')}
   <small>${esc(prefs.start)} – ${esc(prefs.end)}</small>
   <details><summary>Quiet window</summary>${input('start','Quiet from',prefs.start,'time','required')}${input('end','Quiet until',prefs.end,'time','required')}</details>
-  ${select('category','Notification ratio',[['balanced','2:1 Positive to tradeoff'],['positive','Positive only']],prefs.category)}
+  ${select('category','Notification mix',[['balanced','Mixed'],['positive','Supportive']],prefs.category)}
   ${toggle('adaptive','Adaptive accountability')}<small>Ease up after a setback.</small>
   ${toggle('memory','Behavioral memory')}<small>Use previous triggers and outcomes to personalize reminders.</small>
   <h2>Motivational tone</h2>
   ${['direct','gentle','stoic'].map((t,i)=>'<label class="tone"><input type="radio" name="tone" value="'+t+'" '+(prefs.tone===t?'checked':'')+'>'+['Direct & Grounded','Empathetic & Steady','Scientific & Fact-based'][i]+'</label>').join('')}
-  <aside>Evidence &amp; Safety Protocol<small>Coaching uses local check-ins. Predictions are estimates. Seek professional support for addiction care.</small></aside>
+  <aside>Safety note<small>Coaching uses local check-ins. Predictions are estimates. Seek professional support for addiction care.</small></aside>
   ${toggle('enabled','Android reminders')}
   <small>Poll for ${esc(active()?.name||'your active habit')}. Reports follow 30 minutes later. Quiet hours silence all alerts.</small>
   ${select('interval','Practice interval',[[30,'30 minutes'],[60,'Hourly'],[120,'Two hours'],[180,'Three hours']],prefs.interval)}
@@ -165,7 +205,7 @@ function settings(){
   card('Your data',`<p>${state.history.length} notification events on this device</p>`+btn('forget','Clear reminder history')+btn('erase','Erase my journal'));
 }
 function render(){
-  if(blocked){main.textContent='Unable to read your existing journal. Storage has been left untouched.';return;}
+  if(blocked){main.innerHTML='<section class="card"><h2>Journal unavailable</h2><p>Unable to read your existing journal. Storage has been left untouched.</p>'+btn('resetBlocked','Reset local journal','wide')+'</section>';return;}
   document.documentElement.dataset.theme=state.theme==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):state.theme;
   const h=active(),r=report();
   document.body.dataset.screen=page;
@@ -247,10 +287,12 @@ document.addEventListener('click',e=>{
     case 'more':optionIndex=0;offset++;if($('ideas'))return ideas();break;
     case 'choose':case 'replace':{
       const choice=(act==='choose'?ideas():Learning.alternatives(h,offset))[value];
+      if(!choice)return;
       if(act==='choose'){$('action').value=choice.action;$('schedule').value=choice.schedule;return;}
       h.action=choice.action;h.schedule=choice.schedule;save();return openPage('Today');
     }
     case 'log':{
+      if(!h)return openPage('New habit');
       if(!$('minutes').reportValidity()||!$('date').reportValidity())return;
       const before=report().longest;
       log(h,day,value,{time:$('time').value,trigger:$('cause').value.trim(),minutes:Number($('minutes').value)});
@@ -268,6 +310,10 @@ document.addEventListener('click',e=>{
     case 'erase':
       if(!confirm('Permanently erase all habits, preferences and check-ins on this device?'))return;
       state.habits=[];state.history=[];state.active=null;Object.assign(prefs,defaultPrefs);state.theme='dark';scope='all';save();return openPage('Today');
+    case 'resetBlocked':
+      if(!confirm('Clear the unreadable local journal and start over?'))return;
+      try{localStorage.removeItem(key);}catch{notify('Could not reset. Check device storage.');return;}
+      blocked=false;state=normalizeState({habits:[],theme:'dark'});state.reminders=prefs;Object.assign(prefs,defaultPrefs);scope='all';return openPage('Today');
   }
   render();
 });

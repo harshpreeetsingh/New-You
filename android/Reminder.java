@@ -161,8 +161,8 @@ public class Reminder extends BroadcastReceiver {
         if(kind==POLL){
             title="Did you win today?";
             body=p.optString("name","Daily check-in");
-            b.addAction(0,"YES SIRR 🫡",answer(c,"win",day,habit))
-                .addAction(0,"I LOST TODAY",answer(c,"setback",day,habit))
+            b.addAction(0,"I won today",answer(c,"win",day,habit))
+                .addAction(0,"I lost today",answer(c,"setback",day,habit))
                 .setTimeoutAfter(Math.max(1,LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()-System.currentTimeMillis()));
         }else if(kind==REPORT){
             boolean weekly=LocalDate.now().getDayOfWeek()==DayOfWeek.SUNDAY;

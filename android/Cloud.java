@@ -20,6 +20,7 @@ final class Cloud {
     private static byte[] random(int n){byte[] b=new byte[n];new SecureRandom().nextBytes(b);return b;}
     static String crypt(String value,String password,boolean encrypt)throws Exception{
         String[] parts=encrypt?null:value.split(":");
+        if(!encrypt && (parts==null || parts.length!=3)) throw new IOException("Invalid backup");
         byte[] salt=encrypt?random(16):decode(parts[0]),iv=encrypt?random(12):decode(parts[1]);
         byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(new PBEKeySpec(password.toCharArray(),salt,210000,256)).getEncoded();
@@ -84,7 +85,8 @@ final class Cloud {
                 String url="https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents/journals/"+uid;
                 android.content.SharedPreferences versions=a.getSharedPreferences("sync",0);
                 if(remove){
-                    request(url,token,null,"DELETE");
+                    try{request(url,token,null,"DELETE");}
+                    catch(IOException missing){if(!"HTTP 404".equals(missing.getMessage()))throw missing;}
                     versions.edit().remove(uid).apply();
                     request(api+"delete?key="+KEY,null,new JSONObject().put("idToken",token));
                     toast(a,"Cloud backup and account deleted.");return;
